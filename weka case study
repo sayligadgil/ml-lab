@@ -1,0 +1,72 @@
+# Supervised Learning - Decision Tree (J48)
+
+# Step 1: Import libraries
+import numpy as np
+import pandas as pd
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import StratifiedKFold
+from sklearn.metrics import (accuracy_score, confusion_matrix,
+                             precision_score, recall_score, f1_score)
+
+# Step 2: Load Iris dataset from local file
+iris = pd.read_csv("iris.csv")  # Update path/filename if needed
+
+X = iris.drop(columns=["species"])
+y = iris["species"]
+
+df = iris.copy()
+df["class"] = y
+
+print("=== IRIS FLOWER CLASSIFICATION ===")
+print("Samples:", X.shape[0])
+print("Features:", X.shape[1])
+print("Classes:", len(np.unique(y)))
+
+# Step 3: Class distribution
+print("\nClass Distribution:")
+print(df['class'].value_counts())
+
+# Step 4: Descriptive statistics
+print("\nDescriptive Statistics:")
+print(df.describe().round(2))
+
+# Step 5: 10-Fold Cross Validation
+model = DecisionTreeClassifier(
+    criterion='entropy', max_depth=5, random_state=42
+)
+
+skf = StratifiedKFold(
+    n_splits=10, shuffle=True, random_state=42
+)
+
+acc, prec, rec, f1 = [], [], [], []
+
+print("\n=== 10-FOLD CROSS VALIDATION ===")
+
+for fold, (train, test) in enumerate(skf.split(X, y), 1):
+    Xtr, Xte = X.iloc[train], X.iloc[test]
+    ytr, yte = y.iloc[train], y.iloc[test]
+
+    model.fit(Xtr, ytr)
+    pred = model.predict(Xte)
+
+    acc.append(accuracy_score(yte, pred))
+    prec.append(precision_score(yte, pred, average='macro'))
+    rec.append(recall_score(yte, pred, average='macro'))
+    f1.append(f1_score(yte, pred, average='macro'))
+
+    print(f"Fold {fold}: Accuracy = {acc[-1]*100:.2f}%")
+
+# Step 6: Evaluation summary
+print("\n=== EVALUATION SUMMARY ===")
+print("Accuracy :", np.mean(acc)*100, "%")
+print("Precision:", np.mean(prec)*100, "%")
+print("Recall   :", np.mean(rec)*100, "%")
+print("F1 Score :", np.mean(f1)*100, "%")
+
+# Step 7: Final confusion matrix
+model.fit(X, y)
+pred = model.predict(X)
+
+print("\nConfusion Matrix:")
+print(confusion_matrix(y, pred))
